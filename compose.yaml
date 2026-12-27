@@ -1,0 +1,48 @@
+# Everything shares the server's network: LiveKit needs its real address for video.
+# Only Caddy (80, 443) and LiveKit's media ports (7881/tcp, 7882/udp) face the internet.
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      PUBLIC_URL: https://${DOMAIN}
+      TEACHER_PASSWORD: ${TEACHER_PASSWORD}
+      SESSION_SECRET: ${SESSION_SECRET}
+      LIVEKIT_API_KEY: canlisinif
+      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET}
+    volumes: [data:/data]
+
+  livekit:
+    image: livekit/livekit-server:v1.14.1
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      LIVEKIT_CONFIG: |
+        port: 7880
+        bind_addresses: [127.0.0.1]
+        rtc:
+          tcp_port: 7881
+          udp_port: 7882
+          use_external_ip: true
+        room:
+          auto_create: false
+        keys:
+          canlisinif: ${LIVEKIT_API_SECRET}
+        webhook:
+          api_key: canlisinif
+          urls: [http://127.0.0.1:3000/api/webhook]
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+
+volumes:
+  data:
+  caddy:

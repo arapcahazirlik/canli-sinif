@@ -1,0 +1,10 @@
+{$DOMAIN} {
+	encode zstd gzip
+	@media path /rtc /rtc/*
+	handle @media {
+		reverse_proxy 127.0.0.1:7880
+	}
+	handle {
+		reverse_proxy 127.0.0.1:3000
+	}
+}
